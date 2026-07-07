@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#060914">
+<title>PROTOCOLO_02.EXE — Recalibración de Rumbo | B3DA</title>
+<link href="https://fonts.googleapis.com/css2?family=Tomorrow:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #020603;
+    --void2: #07110b;
+    --void3: #0d1912;
+    --void4: #1d3424;
+    --line: #234532;
+    --signal: #6effa2;
+    --signal-dim: #2f7b47;
+    --amber: #f0c96f;
+    --amber-dim: #7b612a;
+    --danger: #ff6f6f;
+    --danger-dim: #7e3131;
+    --star: #e7ffe8;
+    --ash: #8fb89d;
+    --ash-dim: #56765e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    background: #020704;
+    color: var(--star);
+    font-family: 'JetBrains Mono', monospace;
+    position: relative;
+    overflow: hidden;
+    text-shadow: none;
+  }
+
+  ::selection { background: var(--signal); color: var(--void); }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--void2); }
+  ::-webkit-scrollbar-thumb { background: var(--signal-dim); border: 2px solid var(--void2); }
+
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+  button { font: inherit; cursor: pointer; }
+
+  /* ── GRAIN + SCANLINES (idéntico a ESPACIO.EXE) ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent 8%, transparent 92%, rgba(255,255,255,0.015));
+    pointer-events: none;
+    z-index: 998;
+    opacity: 0.8;
+  }
+
+  #starfield {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── ALERTA DE ARRANQUE ── */
+  .alert-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: var(--void);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+    cursor: pointer;
+    padding: 24px;
+  }
+
+  .alert-overlay.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .alert-window {
+    width: min(620px, 92vw);
+    background: #050b07;
+    border: 1px solid var(--line);
+    position: relative;
+    box-shadow: none;
+  }
+
+  .alert-window::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(255,255,255,0.04);
+    pointer-events: none;
+  }
+
+  .alert-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: var(--void3);
+    border-bottom: 1px solid var(--void4);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--ash);
+  }
+
+  .alert-dots { display: flex; gap: 6px; }
+  .alert-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--void4); display: block; }
+  .alert-dots i:nth-child(1) { background: var(--danger); animation: blink-hard 0.9s step-end infinite; }
+  .alert-dots i:nth-child(2) { background: var(--amber); opacity: 0.6; }
+  .alert-dots i:nth-child(3) { background: var(--ash-dim); opacity: 0.5; }
+
+  @keyframes blink-hard { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0.15; } }
+
+  .alert-body {
+    min-height: 168px;
+    padding: 18px 16px 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.9;
+    color: var(--signal);
+  }
+
+  .alert-line { opacity: 0; }
+  .alert-line.show { opacity: 1; }
+  .alert-line::before { content: '> '; color: var(--ash-dim); }
+  .alert-line.is-warn { color: var(--danger); }
+
+  .alert-progress { height: 3px; background: var(--void4); margin: 0 16px 16px; }
+  .alert-progress-fill { height: 100%; width: 0%; background: var(--danger); transition: width 0.25s linear; }
+
+  .alert-skip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ash-dim);
+    text-align: center;
+  }
+
+  /* ── APP SHELL ── */
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  .app-shell.active { opacity: 1; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--line);
+    background: #050b07;
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .brand-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ash-dim);
+  }
+
+  .brand-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+    color: var(--signal);
+    text-transform: uppercase;
+  }
+
+  .brand-title .ext { color: var(--ash); }
+  .brand-title .cursor {
+    display: inline-block;
+    width: 6px; height: 12px;
+    background: var(--signal);
+    margin-left: 3px;
+    animation: blink 1.1s step-end infinite;
+    vertical-align: -1px;
+  }
+
+  @keyframes blink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
+
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+
+  .audio-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ash);
+    background: transparent;
+    border: 1px solid var(--line);
+    padding: 6px 10px;
+    transition: none;
+  }
+
+  .audio-btn:hover { color: var(--star); }
+  .audio-btn.is-on { color: var(--signal); }
+
+  .timer-readout {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ash);
+    letter-spacing: 0.05em;
+    min-width: 48px;
+    text-align: right;
+  }
+
+  /* ── GRID ── */
+  .console-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    min-height: 0;
+  }
+
+  .terminal-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 1px solid var(--line);
+    background: #030805;
+  }
+
+  .terminal-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: #060d08;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .terminal-head .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .terminal-head .dot:nth-child(1) { background: var(--amber); }
+  .terminal-head .dot:nth-child(2) { background: var(--signal); }
+  .terminal-head .dot:nth-child(3) { background: var(--ash-dim); }
+  .terminal-head-title { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--ash); letter-spacing: 0.05em; margin-left: 4px; }
+
+  .terminal-output {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: #030805;
+  }
+
+  .t-line { white-space: pre-wrap; word-break: break-word; }
+  .t-line.sys { color: var(--ash); }
+  .t-line.sentence { color: var(--star); padding-left: 14px; border-left: 2px solid var(--void4); margin: 3px 0; }
+  .t-line.query { color: var(--amber); }
+  .t-line.echo { color: var(--ash-dim); }
+  .t-line.echo .who { color: var(--signal-dim); }
+  .t-line.ok { color: var(--signal); font-weight: 500; }
+  .t-line.err { color: var(--danger); font-weight: 500; }
+  .t-line.hint { color: var(--amber); font-style: italic; opacity: 0.9; }
+  .t-line.end { color: var(--star); }
+
+  .terminal-inputrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    background: #050b07;
+    flex-shrink: 0;
+  }
+
+  .prompt-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--ash-dim);
+    flex-shrink: 0;
+  }
+
+  .terminal-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--star);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    outline: none;
+    caret-color: var(--signal);
+    min-width: 0;
+  }
+
+  .terminal-input::placeholder { color: var(--ash-dim); }
+  .terminal-input:disabled { opacity: 0.4; }
+
+  .hint-btn, .send-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ash);
+    padding: 6px 10px;
+    flex-shrink: 0;
+    transition: none;
+  }
+
+  .hint-btn:hover, .send-btn:hover { color: var(--star); }
+  .send-btn { color: var(--signal); }
+  .hint-btn:disabled, .send-btn:disabled { opacity: 0.35; pointer-events: none; }
+
+  /* ── STATUS PANEL ── */
+  .status-panel {
+    background: #040906;
+    padding: 18px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+    min-height: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .panel-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 12px;
+  }
+
+  .radar-block { display: flex; flex-direction: column; align-items: center; }
+  .radar-canvas-wrap { width: 190px; height: 190px; }
+  #radarCanvas { width: 100%; height: 100%; display: block; }
+
+  .radar-readout {
+    margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ash);
+    text-align: center;
+  }
+
+  .radar-readout .val { color: var(--amber); font-weight: 600; }
+  .radar-readout .val.locked { color: var(--signal); }
+
+  .meter-row { margin-bottom: 16px; }
+  .meter-row:last-child { margin-bottom: 0; }
+  .meter-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ash-dim);
+    margin-bottom: 6px;
+  }
+  .meter-label-row .num { color: var(--ash); }
+  .meter-bar { height: 6px; background: #020503; position: relative; overflow: hidden; border: 1px solid var(--line); }
+  .meter-fill { height: 100%; width: 0%; background: var(--signal); transition: width 0.4s ease, background 0.4s ease; }
+
+  .progress-readout {
+    margin-top: auto;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ash);
+    letter-spacing: 0.04em;
+    padding-top: 16px;
+    border-top: 1px solid var(--void4);
+  }
+  .progress-readout .num { color: var(--star); font-weight: 600; }
+
+  /* ── GLITCH PULSE ── */
+  @keyframes glitch-shake {
+    0%, 100% { transform: translate(0,0); }
+    20% { transform: translate(-2px, 1px); }
+    40% { transform: translate(2px, -1px); }
+    60% { transform: translate(-1px, 0); }
+    80% { transform: translate(1px, 1px); }
+  }
+  .glitching { animation: glitch-shake 0.3s linear; }
+  .glitching .terminal-output { background: rgba(255,92,92,0.04); }
+
+  /* ── END OVERLAY ── */
+  .end-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--void);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    text-align: center;
+    padding: 40px 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+
+  .end-overlay.show { opacity: 1; pointer-events: auto; }
+
+  .end-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .end-overlay.is-success .end-eyebrow { color: var(--signal); }
+  .end-overlay.is-fail .end-eyebrow { color: var(--danger); }
+
+  .end-title {
+    font-family: 'Tomorrow', sans-serif;
+    font-size: clamp(34px, 6vw, 58px);
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .end-overlay.is-success .end-title { color: var(--signal); }
+  .end-overlay.is-fail .end-title { color: var(--danger); }
+
+  .end-text {
+    max-width: 460px;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--ash);
+  }
+
+  .end-stats {
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    margin: 6px 0;
+  }
+  .end-stat-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ash-dim); margin-bottom: 4px; }
+  .end-stat-value { font-size: 18px; color: var(--star); font-weight: 600; }
+
+  .restart-btn {
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--void);
+    background: var(--signal);
+    border: 1px solid var(--line);
+    padding: 13px 26px;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .end-overlay.is-fail .restart-btn { background: var(--danger); }
+  .restart-btn:hover { transform: translateY(-2px); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .console-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; overflow-y: auto; }
+    .terminal-panel { border-right: none; border-bottom: 1px solid var(--line); min-height: 46vh; }
+    .status-panel { flex-direction: column; }
+    .progress-readout { margin-top: 4px; }
+  }
+
+  @media (max-width: 560px) {
+    .topbar { padding: 12px 16px; }
+    .brand-title { font-size: 13.5px; }
+    .terminal-output { padding: 16px; font-size: 12.5px; }
+    .terminal-inputrow { padding: 10px 14px; flex-wrap: wrap; }
+    .hint-btn { order: 3; }
+    .end-stats { gap: 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .alert-line, .end-overlay, .app-shell { transition: none !important; }
+    .glitching { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<!-- ALERTA DE ARRANQUE -->
+<div class="alert-overlay" id="alertOverlay">
+  <div class="alert-window">
+    <div class="alert-titlebar">
+      <span>FALLO_DE_RUMBO.SYS</span>
+      <div class="alert-dots"><i></i><i></i><i></i></div>
+    </div>
+    <div class="alert-body" id="alertBody"></div>
+    <div class="alert-progress"><div class="alert-progress-fill" id="alertFill"></div></div>
+  </div>
+  <p class="alert-skip">Toca la pantalla o presiona una tecla para iniciar PROTOCOLO_02</p>
+</div>
+
+<!-- APP -->
+<div class="app-shell" id="appShell">
+
+  <header class="topbar">
+    <div>
+      <p class="brand-eyebrow">Misión EL_SUJETO · Fase 02</p>
+      <p class="brand-title">ODISEA-9 <span class="ext">// PROTOCOLO_02</span><span class="cursor"></span></p>
+    </div>
+    <div class="topbar-right">
+      <a href="index.html" class="audio-btn">VOLVER</a>
+      <button class="audio-btn is-on" id="audioBtn" type="button" aria-pressed="true">AUDIO: ON</button>
+      <span class="timer-readout" id="timerDisplay">00:00</span>
+    </div>
+  </header>
+
+  <main class="console-grid">
+    <section class="terminal-panel">
+      <div class="terminal-head">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="terminal-head-title">recalibracion_sujeto.sh</span>
+      </div>
+      <div class="terminal-output" id="termOutput" role="log" aria-live="polite"></div>
+      <form class="terminal-inputrow" id="inputForm">
+        <span class="prompt-label">tripulante@odisea-9:~$</span>
+        <input
+          class="terminal-input"
+          id="cmdInput"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="escribe el sujeto y presiona ENTER"
+          aria-label="Respuesta del sujeto"
+        >
+        <button class="hint-btn" id="hintBtn" type="button">PISTA</button>
+        <button class="send-btn" id="sendBtn" type="submit">EJECUTAR ▸</button>
+      </form>
+    </section>
+
+    <aside class="status-panel">
+      <div>
+        <p class="panel-label">[ Array de navegación ]</p>
+        <div class="radar-block">
+          <div class="radar-canvas-wrap"><canvas id="radarCanvas" width="190" height="190"></canvas></div>
+          <p class="radar-readout">RUMBO: <span class="val" id="radarStatus">ERRÁTICO</span></p>
+        </div>
+      </div>
+
+      <div>
+        <p class="panel-label">[ Estado de la nave ]</p>
+
+        <div class="meter-row">
+          <div class="meter-label-row"><span>Integridad del casco</span><span class="num" id="hullNum">100%</span></div>
+          <div class="meter-bar"><div class="meter-fill" id="hullFill" style="background:var(--signal)"></div></div>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-label-row"><span>Oxígeno</span><span class="num" id="oxyNum">100%</span></div>
+          <div class="meter-bar"><div class="meter-fill" id="oxyFill" style="background:var(--ash)"></div></div>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-label-row"><span>Estabilidad de rumbo</span><span class="num" id="stabNum">0%</span></div>
+          <div class="meter-bar"><div class="meter-fill" id="stabFill" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <p class="progress-readout">TRANSMISIONES RECALIBRADAS: <span class="num" id="progressNum">0</span> / 7</p>
+    </aside>
+  </main>
+</div>
+
+<!-- FIN: ÉXITO -->
+<div class="end-overlay is-success" id="endSuccess">
+  <p class="end-eyebrow">Protocolo_02 · Completado</p>
+  <h1 class="end-title">Rumbo restablecido</h1>
+  <p class="end-text">El array de navegación de la ODISEA-9 volvió a fijar su curso. Cada transmisión se recalibró identificando quién o qué realizaba la acción: el sujeto. La nave continúa su exploración.</p>
+  <div class="end-stats">
+    <div><p class="end-stat-label">Tiempo</p><p class="end-stat-value" id="statTime">00:00</p></div>
+    <div><p class="end-stat-label">Aciertos a la primera</p><p class="end-stat-value" id="statFirst">0/7</p></div>
+    <div><p class="end-stat-label">Intentos totales</p><p class="end-stat-value" id="statAttempts">0</p></div>
+    <div><p class="end-stat-label">Integridad final</p><p class="end-stat-value" id="statHull">0%</p></div>
+  </div>
+  <button class="restart-btn" id="restartBtnOk" type="button">Reiniciar simulacro</button>
+</div>
+
+<!-- FIN: FALLO -->
+<div class="end-overlay is-fail" id="endFail">
+  <p class="end-eyebrow">Protocolo_02 · Abortado</p>
+  <h1 class="end-title" id="failTitle">Fallo crítico</h1>
+  <p class="end-text" id="failText">El casco no resistió la recalibración. La ODISEA-9 sigue a la deriva. Vuelve a intentarlo, tripulante.</p>
+  <div class="end-stats">
+    <div><p class="end-stat-label">Transmisiones logradas</p><p class="end-stat-value" id="failProgress">0/7</p></div>
+    <div><p class="end-stat-label">Tiempo transcurrido</p><p class="end-stat-value" id="failTime">00:00</p></div>
+  </div>
+  <button class="restart-btn" id="restartBtnFail" type="button">Reintentar protocolo_02</button>
+</div>
+
+<script>
+/* ════════════════════════ DATOS DEL JUEGO ════════════════════════ */
+const QUESTIONS = [
+  {
+    sentence: "El núcleo de navegación perdió la sincronización con la flota.",
+    subject: "El núcleo de navegación",
+    hint: "Pregúntate: ¿qué elemento perdió la sincronización?"
+  },
+  {
+    sentence: "Una tormenta de radiación solar dañó los sensores externos.",
+    subject: "Una tormenta de radiación solar",
+    hint: "¿Qué fenómeno causó el daño a los sensores?"
+  },
+  {
+    sentence: "Los servidores de rumbo reiniciaron el sistema sin autorización.",
+    subject: "Los servidores de rumbo",
+    hint: "¿Quién reinició el sistema sin permiso?"
+  },
+  {
+    sentence: "Tres fragmentos de asteroide impactaron el casco de la nave.",
+    subject: "Tres fragmentos de asteroide",
+    hint: "¿Qué impactó el casco de la nave?"
+  },
+  {
+    sentence: "El piloto automático y la inteligencia artificial recalcularon la ruta de escape.",
+    subject: "El piloto automático y la inteligencia artificial",
+    altSubjects: ["La inteligencia artificial y el piloto automático"],
+    hint: "Dos núcleos coordinados realizan la acción. ¿Cuáles son?"
+  },
+  {
+    sentence: "La antena principal dejó de transmitir nuestras coordenadas.",
+    subject: "La antena principal",
+    hint: "¿Qué dispositivo dejó de transmitir?"
+  },
+  {
+    sentence: "Un error de código corrompió el mapa estelar de la nave.",
+    subject: "Un error de código",
+    hint: "¿Qué corrompió el mapa estelar?"
+  }
+];
+
+const REDUCE_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ════════════════════════ STARFIELD (igual a ESPACIO.EXE) ════════════════════════ */
+(function () {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const count = Math.min(200, Math.floor((canvas.width * canvas.height) / 9000));
+    stars = Array.from({ length: count }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.3 + 0.3,
+      phase: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.015 + 0.005
+    }));
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase + t * s.speed));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(244,241,230,' + a.toFixed(2) + ')';
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(draw);
+})();
+
+/* ════════════════════════ VOZ IA (Web Speech API) ════════════════════════ */
+const Voice = (function () {
+  let voices = [];
+  let muted = false;
+  const synth = window.speechSynthesis;
+
+  function load() { if (synth) voices = synth.getVoices(); }
+  if (synth) {
+    synth.onvoiceschanged = load;
+    load();
+  }
+
+  function pick() {
+    return voices.find(v => v.lang && v.lang.toLowerCase().startsWith('es')) || voices[0] || null;
+  }
+
+  function speak(text) {
+    if (muted || !synth) return;
+    try {
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const v = pick();
+      if (v) u.voice = v;
+      u.lang = (v && v.lang) || 'es-ES';
+      u.pitch = 0.82;
+      u.rate = 1.04;
+      u.volume = 1;
+      synth.speak(u);
+    } catch (e) { /* síntesis no disponible */ }
+  }
+
+  function stop() { if (synth) synth.cancel(); }
+  function setMuted(v) { muted = v; if (v) stop(); }
+  function isMuted() { return muted; }
+
+  return { speak, stop, setMuted, isMuted };
+})();
+
+const audioBtn = document.getElementById('audioBtn');
+audioBtn.addEventListener('click', () => {
+  const next = !Voice.isMuted();
+  Voice.setMuted(next);
+  audioBtn.textContent = 'AUDIO: ' + (next ? 'OFF' : 'ON');
+  audioBtn.classList.toggle('is-on', !next);
+  audioBtn.setAttribute('aria-pressed', String(!next));
+});
+
+/* ════════════════════════ ALERTA DE ARRANQUE ════════════════════════ */
+(function () {
+  const lines = [
+    { text: '⚠ ALERTA: PÉRDIDA DE RUMBO DETECTADA', warn: true },
+    { text: 'La nave ODISEA-9 se desvió de la ruta trazada.' },
+    { text: 'Sistemas de navegación: FUERA DE LÍNEA.', warn: true },
+    { text: 'Cargando PROTOCOLO_02: recalibración por sujeto gramatical...' },
+    { text: 'Núcleo de IA de respaldo: conectando... OK' },
+    { text: 'Tripulante, el rumbo depende de tu código. Toca para tomar el control.' }
+  ];
+  const body = document.getElementById('alertBody');
+  const fill = document.getElementById('alertFill');
+  const overlay = document.getElementById('alertOverlay');
+  const shell = document.getElementById('appShell');
+  let done = false;
+  let timers = [];
+
+  lines.forEach(l => {
+    const el = document.createElement('div');
+    el.className = 'alert-line' + (l.warn ? ' is-warn' : '');
+    el.textContent = l.text;
+    body.appendChild(el);
+  });
+
+  const items = body.querySelectorAll('.alert-line');
+  items.forEach((el, i) => {
+    timers.push(setTimeout(() => {
+      el.classList.add('show');
+      fill.style.width = (((i + 1) / items.length) * 100) + '%';
+      if (i === items.length - 1) {
+        timers.push(setTimeout(finish, 600));
+      }
+    }, 320 * i + 150));
+  });
+
+  function finish() {
+    if (done) return;
+    done = true;
+    timers.forEach(t => clearTimeout(t));
+    overlay.classList.add('hide');
+    shell.classList.add('active');
+    setTimeout(() => { overlay.style.display = 'none'; }, 650);
+    Game.start();
+  }
+
+  overlay.addEventListener('click', finish);
+  window.addEventListener('keydown', finish, { once: true });
+})();
+
+/* ════════════════════════ MOTOR DEL JUEGO ════════════════════════ */
+const Game = (function () {
+  const output = document.getElementById('termOutput');
+  const form = document.getElementById('inputForm');
+  const input = document.getElementById('cmdInput');
+  const hintBtn = document.getElementById('hintBtn');
+  const sendBtn = document.getElementById('sendBtn');
+  const timerDisplay = document.getElementById('timerDisplay');
+  const consoleGrid = document.querySelector('.console-grid');
+
+  const hullFill = document.getElementById('hullFill');
+  const hullNum = document.getElementById('hullNum');
+  const oxyFill = document.getElementById('oxyFill');
+  const oxyNum = document.getElementById('oxyNum');
+  const stabFill = document.getElementById('stabFill');
+  const stabNum = document.getElementById('stabNum');
+  const progressNum = document.getElementById('progressNum');
+  const radarStatus = document.getElementById('radarStatus');
+
+  const endSuccess = document.getElementById('endSuccess');
+  const endFail = document.getElementById('endFail');
+
+  let qIndex = 0;
+  let attemptsThisQ = 0;
+  let totalAttempts = 0;
+  let firstTryCorrect = 0;
+  let hull = 100, oxygen = 100, stability = 0;
+  let gameOver = false;
+  let started = false;
+  let startTime = null;
+  let timerInterval = null;
+  let oxygenInterval = null;
+
+  let lineQueue = [];
+  let typing = false;
+
+  /* ── utilidades de texto ── */
+  function normalize(s) {
+    return s.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[¿?¡!".,]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  const ARTICLES = ['el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas'];
+  function stripArticle(s) {
+    const parts = s.split(' ');
+    if (parts.length > 1 && ARTICLES.includes(parts[0])) return parts.slice(1).join(' ');
+    return s;
+  }
+  function buildAccepted(q) {
+    const set = new Set();
+    const add = (s) => { const n = normalize(s); set.add(n); set.add(stripArticle(n)); };
+    add(q.subject);
+    (q.altSubjects || []).forEach(add);
+    return set;
+  }
+  function checkAnswer(q, raw) {
+    const accepted = buildAccepted(q);
+    const n = normalize(raw);
+    return accepted.has(n) || accepted.has(stripArticle(n));
+  }
+
+  /* ── salida de la terminal con efecto de tipeo ── */
+  function queueLine(text, cls, speakIt = true) {
+    lineQueue.push({ text, cls, speakIt });
+    processQueue();
+  }
+
+  function processQueue() {
+    if (typing || !lineQueue.length) return;
+    typing = true;
+    const { text, cls, speakIt } = lineQueue.shift();
+    const div = document.createElement('div');
+    div.className = 't-line ' + cls;
+    output.appendChild(div);
+    if (speakIt) Voice.speak(text);
+    let i = 0;
+    const speed = cls === 'sentence' ? 16 : 10;
+    const timer = setInterval(() => {
+      i += 2;
+      div.textContent = text.slice(0, i);
+      output.scrollTop = output.scrollHeight;
+      if (i >= text.length) {
+        div.textContent = text;
+        clearInterval(timer);
+        typing = false;
+        processQueue();
+      }
+    }, speed);
+  }
+
+  function whenQueueEmpty(cb) {
+    const check = () => {
+      if (!typing && lineQueue.length === 0) cb();
+      else setTimeout(check, 70);
+    };
+    check();
+  }
+
+  function appendEcho(raw) {
+    const div = document.createElement('div');
+    div.className = 't-line echo';
+    div.innerHTML = '<span class="who">tripulante@odisea-9:~$</span> identificar_sujeto() → "' + escapeHtml(raw) + '"';
+    output.appendChild(div);
+    output.scrollTop = output.scrollHeight;
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* ── medidores y radar ── */
+  function clamp(v) { return Math.max(0, Math.min(100, v)); }
+
+  function updateMeters() {
+    hull = clamp(hull); oxygen = clamp(oxygen); stability = clamp(stability);
+
+    hullFill.style.width = hull + '%';
+    hullNum.textContent = Math.round(hull) + '%';
+    hullFill.style.background = hull < 25 ? 'var(--danger)' : hull < 55 ? 'var(--amber)' : 'var(--signal)';
+
+    oxyFill.style.width = oxygen + '%';
+    oxyNum.textContent = Math.round(oxygen) + '%';
+    oxyFill.style.background = oxygen < 25 ? 'var(--danger)' : 'var(--ash)';
+
+    stabFill.style.width = stability + '%';
+    stabNum.textContent = Math.round(stability) + '%';
+    stabFill.style.background = stability >= 99.5 ? 'var(--signal)' : 'var(--amber)';
+
+    progressNum.textContent = String(Math.min(qIndex, QUESTIONS.length));
+
+    if (stability >= 99.5) {
+      radarStatus.textContent = 'ESTABLE';
+      radarStatus.classList.add('locked');
+    } else if (stability > 55) {
+      radarStatus.textContent = 'ESTABILIZANDO';
+      radarStatus.classList.remove('locked');
+    } else {
+      radarStatus.textContent = 'ERRÁTICO';
+      radarStatus.classList.remove('locked');
+    }
+  }
+
+  function glitchPulse() {
+    consoleGrid.classList.add('glitching');
+    setTimeout(() => consoleGrid.classList.remove('glitching'), 320);
+  }
+
+  function drawRadar(t) {
+    const c = document.getElementById('radarCanvas');
+    const ctx = c.getContext('2d');
+    const w = c.width, h = c.height, cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 8;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(140,149,189,0.32)';
+    ctx.lineWidth = 1;
+    [r, r * 0.66, r * 0.33].forEach(rad => {
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+    });
+
+    for (let a = 0; a < 360; a += 30) {
+      const rad = a * Math.PI / 180;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(rad) * r, cy + Math.sin(rad) * r);
+      ctx.lineTo(cx + Math.cos(rad) * (r - 7), cy + Math.sin(rad) * (r - 7));
+      ctx.strokeStyle = 'rgba(140,149,189,0.45)';
+      ctx.stroke();
+    }
+
+    const sweepSpeed = REDUCE_MOTION ? 0 : 0.0009;
+    const sweepAngle = (t * sweepSpeed) % (Math.PI * 2);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(sweepAngle);
+    const wedge = ctx.createLinearGradient(0, 0, r, 0);
+    wedge.addColorStop(0, 'rgba(77,240,196,0.32)');
+    wedge.addColorStop(1, 'rgba(77,240,196,0)');
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, r, -0.32, 0.0);
+    ctx.closePath();
+    ctx.fillStyle = wedge;
+    ctx.fill();
+    ctx.restore();
+
+    const jitter = REDUCE_MOTION ? (100 - stability) / 100 * 0.25 : (100 - stability) / 100;
+    const wobble = Math.sin(t * 0.006) * jitter * 50 + (Math.random() - 0.5) * jitter * 16;
+    const needleAngle = (-90 + wobble) * Math.PI / 180;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(needleAngle);
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.82);
+    ctx.lineTo(4, 0);
+    ctx.lineTo(-4, 0);
+    ctx.closePath();
+    ctx.fillStyle = stability >= 99.5 ? '#4DF0C4' : (jitter > 0.5 ? '#FF5C5C' : '#FFB23D');
+    ctx.fill();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#F4F1E6';
+    ctx.fill();
+
+    if (stability >= 99.5) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = '#4DF0C4';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    if (!gameOver) requestAnimationFrame(drawRadar);
+  }
+
+  /* ── flujo de preguntas ── */
+  function disableInput() { input.disabled = true; hintBtn.disabled = true; sendBtn.disabled = true; }
+  function enableInput() {
+    if (gameOver) return;
+    input.disabled = false; hintBtn.disabled = false; sendBtn.disabled = false;
+    input.focus();
+  }
+
+  function presentQuestion() {
+    if (qIndex >= QUESTIONS.length) { endGame(true); return; }
+    const q = QUESTIONS[qIndex];
+    attemptsThisQ = 0;
+    disableInput();
+    const n = qIndex + 1;
+    queueLine('[LOG] transmisión_0' + n + ' recibida:', 'sys');
+    queueLine('"' + q.sentence + '"', 'sentence');
+    queueLine('>>> identificar_sujeto(transmision_0' + n + ')', 'query');
+    whenQueueEmpty(enableInput);
+  }
+
+  function handleAnswer(raw) {
+    const lower = normalize(raw);
+    if (lower === 'pista' || lower === 'ayuda' || lower === 'help') {
+      disableInput();
+      queueLine('>> PISTA: ' + QUESTIONS[qIndex].hint, 'hint');
+      whenQueueEmpty(enableInput);
+      return;
+    }
+
+    disableInput();
+    totalAttempts++;
+    attemptsThisQ++;
+    const q = QUESTIONS[qIndex];
+
+    if (checkAnswer(q, raw)) {
+      if (attemptsThisQ === 1) firstTryCorrect++;
+      hull += 4;
+      stability += 100 / QUESTIONS.length;
+      updateMeters();
+      queueLine('>> CORRECTO. Sujeto verificado. Recalibrando array de navegación...', 'ok');
+      qIndex++;
+      whenQueueEmpty(() => setTimeout(presentQuestion, 450));
+      return;
+    }
+
+    hull -= 12;
+    updateMeters();
+    glitchPulse();
+
+    if (hull <= 0) {
+      queueLine('>> ERROR CRÍTICO: integridad del casco agotada.', 'err');
+      whenQueueEmpty(() => setTimeout(() => endGame(false, 'hull'), 700));
+      return;
+    }
+
+    if (attemptsThisQ >= 3) {
+      queueLine('>> Núcleo de respaldo revela el sujeto: "' + q.subject + '". Continuando recalibración...', 'err');
+      stability += (100 / QUESTIONS.length) * 0.5;
+      updateMeters();
+      qIndex++;
+      whenQueueEmpty(() => setTimeout(presentQuestion, 600));
+    } else {
+      queueLine('>> ERROR: el sujeto no coincide con los registros. Escribe PISTA o intenta de nuevo.', 'err');
+      whenQueueEmpty(enableInput);
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (gameOver || input.disabled) return;
+    const raw = input.value.trim();
+    if (!raw) return;
+    input.value = '';
+    appendEcho(raw);
+    handleAnswer(raw);
+  });
+
+  hintBtn.addEventListener('click', () => {
+    if (gameOver || hintBtn.disabled) return;
+    disableInput();
+    queueLine('>> PISTA: ' + QUESTIONS[qIndex].hint, 'hint');
+    whenQueueEmpty(enableInput);
+  });
+
+  /* ── temporizadores ── */
+  function fmtTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return m + ':' + s;
+  }
+
+  function startTimer() {
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+      const el = Math.floor((Date.now() - startTime) / 1000);
+      timerDisplay.textContent = fmtTime(el);
+    }, 500);
+  }
+
+  function startOxygenDrain() {
+    oxygenInterval = setInterval(() => {
+      if (gameOver) return;
+      oxygen -= 0.1;
+      updateMeters();
+      if (oxygen <= 0) endGame(false, 'oxygen');
+    }, 1000);
+  }
+
+  function stopTimers() {
+    clearInterval(timerInterval);
+    clearInterval(oxygenInterval);
+  }
+
+  /* ── fin de partida ── */
+  function endGame(success, reason) {
+    if (gameOver) return;
+    gameOver = true;
+    stopTimers();
+    disableInput();
+    const elapsed = startTime ? Math.floor((Date.now() - startTime) / 1000) : 0;
+
+    if (success) {
+      document.getElementById('statTime').textContent = fmtTime(elapsed);
+      document.getElementById('statFirst').textContent = firstTryCorrect + '/' + QUESTIONS.length;
+      document.getElementById('statAttempts').textContent = String(totalAttempts);
+      document.getElementById('statHull').textContent = Math.round(hull) + '%';
+      Voice.speak('Rumbo restablecido. Protocolo dos completado.');
+      endSuccess.classList.add('show');
+    } else {
+      const failTitle = document.getElementById('failTitle');
+      const failText = document.getElementById('failText');
+      if (reason === 'oxygen') {
+        failTitle.textContent = 'Oxígeno agotado';
+        failText.textContent = 'Las reservas de oxígeno se vaciaron antes de completar la recalibración. La ODISEA-9 sigue a la deriva.';
+      } else {
+        failTitle.textContent = 'Fallo crítico de casco';
+        failText.textContent = 'El casco no resistió la recalibración. La ODISEA-9 sigue a la deriva. Vuelve a intentarlo, tripulante.';
+      }
+      document.getElementById('failProgress').textContent = Math.min(qIndex, QUESTIONS.length) + '/' + QUESTIONS.length;
+      document.getElementById('failTime').textContent = fmtTime(elapsed);
+      Voice.speak('Protocolo dos abortado. Sistema fuera de control.');
+      endFail.classList.add('show');
+    }
+  }
+
+  function reset() {
+    output.innerHTML = '';
+    lineQueue = []; typing = false;
+    qIndex = 0; attemptsThisQ = 0; totalAttempts = 0; firstTryCorrect = 0;
+    hull = 100; oxygen = 100; stability = 0;
+    gameOver = false;
+    endSuccess.classList.remove('show');
+    endFail.classList.remove('show');
+    updateMeters();
+    startTimer();
+    startOxygenDrain();
+    requestAnimationFrame(drawRadar);
+    queueLine('Núcleo de IA de respaldo en línea. Iniciando recalibración por sujeto gramatical.', 'sys');
+    presentQuestion();
+  }
+
+  document.getElementById('restartBtnOk').addEventListener('click', reset);
+  document.getElementById('restartBtnFail').addEventListener('click', reset);
+
+  function start() {
+    if (started) return;
+    started = true;
+    updateMeters();
+    startTimer();
+    startOxygenDrain();
+    requestAnimationFrame(drawRadar);
+    queueLine('Núcleo de IA de respaldo en línea. Iniciando recalibración por sujeto gramatical.', 'sys');
+    presentQuestion();
+  }
+
+  return { start };
+})();
+</script>
+</body>
+</html>
