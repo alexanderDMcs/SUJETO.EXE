@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#05060c">
+<title>ESPACIO.SYS — El Sujeto × Exploración Espacial | B3DA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600;800;900&family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════════════════════════════════════════════════
+     DESIGN TOKENS — sistema de nave · liquid glass minimalista
+     ═══════════════════════════════════════════════════════════ */
+  :root {
+    --void-0: #05060c;
+    --void-1: #090c18;
+    --void-2: #0d1120;
+    --void-3: #141a30;
+
+    --glass-fill: rgba(255,255,255,0.045);
+    --glass-fill-hi: rgba(255,255,255,0.09);
+    --glass-border: rgba(255,255,255,0.13);
+    --glass-line: rgba(255,255,255,0.32);
+
+    --ion: #6FE9FF;
+    --ion-2: #3FB9D6;
+    --ion-soft: rgba(111,233,255,0.14);
+    --ion-ring: rgba(111,233,255,0.4);
+
+    --amber: #FFB35E;
+    --amber-soft: rgba(255,179,94,0.14);
+    --amber-ring: rgba(255,179,94,0.42);
+
+    --text: #F4F1EA;
+    --muted: #9FA8C7;
+    --muted-2: #6A7392;
+
+    --radius-lg: 26px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--void-0);
+    color: var(--text);
+    font-family: 'Hanken Grotesk', sans-serif;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body.boot-lock { overflow: hidden; height: 100vh; }
+
+  ::selection { background: var(--ion); color: var(--void-0); }
+
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: var(--void-1); }
+  ::-webkit-scrollbar-thumb { background: var(--ion-2); border: 2px solid var(--void-1); border-radius: 8px; }
+
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--ion); outline-offset: 3px; border-radius: 4px; }
+
+  img { display: block; max-width: 100%; }
+
+  /* ── ATMOSPHERE (grain + aurora blooms behind everything) ── */
+  #starfield { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  .atmosphere {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      linear-gradient(135deg, rgba(5,6,12,0.82) 0%, rgba(5,6,12,0.35) 42%, rgba(5,6,12,0.78) 100%),
+      radial-gradient(ellipse 900px 600px at 82% 6%, rgba(111,233,255,0.10), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 6% 70%, rgba(150,110,255,0.07), transparent 60%),
+      radial-gradient(ellipse 600px 500px at 60% 96%, rgba(255,179,94,0.05), transparent 65%),
+      url('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1800&q=80') center/cover no-repeat,
+      url('https://images.unsplash.com/photo-1446776877081-d282a0f896e2?auto=format&fit=crop&w=1600&q=80') 70% 20%/cover no-repeat;
+    opacity: 0.78;
+    filter: saturate(1.1) contrast(1.05);
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ═══════════════════════════════════════════════
+     GLASS SYSTEM — reusable liquid-glass surfaces
+     ═══════════════════════════════════════════════ */
+  .glass-panel {
+    position: relative;
+    background: linear-gradient(155deg, var(--glass-fill-hi), var(--glass-fill) 55%, rgba(255,255,255,0.02));
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 var(--glass-line),
+      inset 0 -1px 0 rgba(255,255,255,0.02),
+      0 24px 60px -24px rgba(0,0,0,0.65);
+  }
+
+  .glass-panel--pill { border-radius: 999px; }
+  .glass-panel--flat { box-shadow: inset 0 1px 0 var(--glass-line), inset 0 -1px 0 rgba(255,255,255,0.02); }
+
+  .glass-panel--interactive { overflow: hidden; }
+  .glass-panel--interactive::before {
+    content: '';
+    position: absolute; inset: 0; z-index: 0;
+    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,0.14), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .glass-panel--interactive:hover::before,
+  .glass-panel--interactive:focus-within::before { opacity: 1; }
+  .glass-panel--interactive > * { position: relative; z-index: 1; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .phase-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 15px;
+    margin-bottom: 20px;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ion);
+    background: var(--ion-soft);
+    border: 1px solid var(--ion-ring);
+    border-radius: 999px;
+  }
+
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--ion);
+    box-shadow: 0 0 8px 2px var(--ion-soft);
+    animation: dot-pulse 2.4s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes dot-pulse { 0%, 100% { opacity: 0.55; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
+
+  /* shared panel header (used by analysis card + scanner screen) */
+  .panel-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .panel-title {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted);
+  }
+
+  .field-label {
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--muted-2);
+    margin-bottom: 8px;
+  }
+  .field-value {
+    font-size: 17px; color: var(--text); margin-bottom: 20px;
+  }
+  .field-value.italic { font-style: italic; }
+  .field-value.soft { color: var(--muted); font-size: 15px; }
+
+  .result-chip {
+    display: inline-block;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 19px; font-weight: 600;
+    color: var(--ion);
+    padding: 6px 4px;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+  .reveal.visible .result-chip { opacity: 1; transition-delay: 0.5s; }
+
+  .mark {
+    background: var(--ion-soft);
+    color: var(--ion);
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  /* ═══════════════════════════════════════════════
+     BOOT SEQUENCE — ignition
+     ═══════════════════════════════════════════════ */
+  .boot-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: var(--void-0);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+    cursor: pointer;
+  }
+  .boot-overlay.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .boot-panel {
+    width: min(360px, 84vw);
+    padding: 44px 30px 34px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+
+  .boot-ring { position: relative; width: 128px; height: 128px; margin-bottom: 22px; }
+  .boot-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: rgba(255,255,255,0.09); stroke-width: 4; }
+  .ring-fill {
+    fill: none; stroke: var(--ion); stroke-width: 4; stroke-linecap: round;
+    stroke-dasharray: 327; stroke-dashoffset: 327;
+    filter: drop-shadow(0 0 6px var(--ion-ring));
+    transition: stroke-dashoffset 0.25s ease;
+  }
+  .boot-pct {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: 'Unbounded', sans-serif; font-size: 24px; font-weight: 600; color: var(--text);
+  }
+
+  .boot-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--ion); margin-bottom: 14px;
+  }
+  .boot-status {
+    font-size: 13.5px; color: var(--muted); min-height: 20px; opacity: 1; transition: opacity 0.25s ease;
+  }
+  .boot-status.fade { opacity: 0; }
+
+  .boot-skip {
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-2);
+  }
+
+  /* ═══════════════════════════════════════════════
+     TOPBAR
+     ═══════════════════════════════════════════════ */
+  .topbar { position: fixed; top: 18px; left: 0; right: 0; z-index: 100; display: flex; justify-content: center; padding: 0 24px; }
+
+  .topbar-inner {
+    width: 100%; max-width: 1040px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 12px 12px 22px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 9px; font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.04em; }
+  .brand-ext { color: var(--ion); font-weight: 400; }
+
+  .topbar-nav { display: flex; gap: 6px; list-style: none; }
+  .topbar-nav a {
+    display: block; padding: 9px 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 500; color: var(--muted); text-decoration: none;
+    transition: color 0.2s, background 0.2s;
+  }
+  .topbar-nav a:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+
+  .status-chip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px 8px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);
+    font-size: 11px; letter-spacing: 0.06em; color: var(--muted); white-space: nowrap;
+  }
+
+  /* ═══════════════════════════════════════════════
+     HERO
+     ═══════════════════════════════════════════════ */
+  .hero, .section, .crew-section {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-color: var(--void-0);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+  }
+
+  .hero > *, .section > *, .crew-section > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 48px 100px;
+    background-image:
+      linear-gradient(135deg, rgba(5,6,12,0.84) 0%, rgba(5,6,12,0.36) 50%, rgba(5,6,12,0.84) 100%),
+      url('https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&fit=crop&w=1800&q=80');
+  }
+
+  .hero-dial {
+    position: absolute; right: -110px; top: 46%; transform: translateY(-50%);
+    width: 560px; height: 560px; border-radius: 50%;
+    pointer-events: none;
+  }
+  .hero-dial::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.22) 0deg 0.6deg, transparent 0.6deg 15deg);
+    -webkit-mask: radial-gradient(circle, transparent 60%, black 61%, black 65%, transparent 66%);
+            mask: radial-gradient(circle, transparent 60%, black 61%, black 65%, transparent 66%);
+    animation: dial-spin 160s linear infinite;
+  }
+  .hero-dial::after {
+    content: ''; position: absolute; inset: 70px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.10);
+  }
+  .hero-dial-rotor { position: absolute; inset: 40px; animation: dial-spin-rev 22s linear infinite; }
+  .hero-dial-rotor span {
+    position: absolute; top: -1px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px;
+    border-radius: 50%; background: var(--ion); box-shadow: 0 0 14px 4px var(--ion-soft);
+  }
+  @keyframes dial-spin { to { transform: rotate(360deg); } }
+  @keyframes dial-spin-rev { to { transform: rotate(-360deg); } }
+
+  .hero-beam {
+    position: absolute; top: 0; right: 210px; width: 1px; height: 100%;
+    background: linear-gradient(to bottom, transparent, var(--ion-ring) 15%, var(--ion-ring) 85%, transparent);
+    opacity: 0.5;
+  }
+
+  .hero-content { position: relative; z-index: 2; }
+
+  .hero-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(46px, 7.6vw, 104px);
+    font-weight: 800;
+    line-height: 0.98;
+    letter-spacing: -0.01em;
+    opacity: 0;
+    margin-top: 20px;
+  }
+  .hero-title .accent { color: var(--ion); }
+  .hero-title .sub {
+    display: block;
+    font-family: 'Hanken Grotesk', sans-serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 0.32em;
+    color: var(--muted);
+    letter-spacing: 0;
+    margin-top: 16px;
+  }
+
+  body.booted .badge.hero-badge { animation: fade-up 0.8s cubic-bezier(0.16,1,0.3,1) 0.05s both; }
+  body.booted .hero-title { animation: fade-up 0.8s cubic-bezier(0.16,1,0.3,1) 0.2s both; }
+  body.booted .hero-meta { animation: fade-up 0.8s cubic-bezier(0.16,1,0.3,1) 0.4s both; }
+  @keyframes fade-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+  .hero-meta { margin-top: 40px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; opacity: 0; }
+
+  .hero-meta-tags { display: flex; align-items: center; gap: 16px; padding: 12px 22px; font-size: 11.5px; font-weight: 500; letter-spacing: 0.06em; color: var(--muted); }
+  .hero-meta-tags i { width: 1px; height: 14px; background: var(--glass-border); font-style: normal; }
+
+  .hero-cta {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 15px 14px 24px;
+    font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    text-decoration: none; color: var(--text);
+    transition: transform 0.25s ease;
+  }
+  .hero-cta:hover { transform: translateX(3px); }
+  .hero-cta svg { width: 30px; height: 30px; padding: 7px; border-radius: 50%; background: var(--ion-soft); color: var(--ion); }
+
+  /* ═══════════════════════════════════════════════
+     SHARED SECTION LAYOUT
+     ═══════════════════════════════════════════════ */
+  section { position: relative; z-index: 2; }
+  .section { padding: 120px 0; }
+  .section-inner { max-width: 1140px; margin: 0 auto; padding: 0 48px; }
+  .section--concepto {
+    background-image:
+      linear-gradient(135deg, rgba(5,6,12,0.86) 0%, rgba(5,6,12,0.34) 50%, rgba(5,6,12,0.84) 100%),
+      url('https://images.unsplash.com/photo-1462331321792-cc8bd1bcc47b?auto=format&fit=crop&w=1800&q=80');
+  }
+  .section--historia {
+    background-image:
+      linear-gradient(135deg, rgba(5,6,12,0.84) 0%, rgba(5,6,12,0.3) 50%, rgba(5,6,12,0.86) 100%),
+      url('https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?auto=format&fit=crop&w=1800&q=80');
+  }
+  .section--escaner {
+    background-image:
+      linear-gradient(135deg, rgba(5,6,12,0.84) 0%, rgba(5,6,12,0.3) 50%, rgba(5,6,12,0.86) 100%),
+      url('https://images.unsplash.com/photo-1516339901601-2e1b62dc0c45?auto=format&fit=crop&w=1800&q=80');
+  }
+  .section--unknown {
+    background-image:
+      linear-gradient(135deg, rgba(5,6,12,0.82) 0%, rgba(5,6,12,0.28) 50%, rgba(5,6,12,0.86) 100%),
+      url('https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?auto=format&fit=crop&w=1800&q=80');
+  }
+  .section--bitacora {
+    background-image:
+      linear-gradient(135deg, rgba(5,6,12,0.84) 0%, rgba(5,6,12,0.32) 50%, rgba(5,6,12,0.86) 100%),
+      url('https://images.unsplash.com/photo-1446776877081-d282a0f896e2?auto=format&fit=crop&w=1800&q=80');
+  }
+  .section--visor {
+    background-image:
+      linear-gradient(135deg, rgba(5,6,12,0.84) 0%, rgba(5,6,12,0.32) 50%, rgba(5,6,12,0.86) 100%),
+      url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1800&q=80');
+  }
+
+  h2 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(30px, 3.4vw, 46px);
+    font-weight: 600;
+    line-height: 1.08;
+  }
+
+  .byline { font-size: 12px; letter-spacing: 0.05em; color: var(--muted-2); margin-top: 22px; }
+
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.7s, transform 0.7s; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── 01 CONCEPT ── */
+  .concept-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 64px; align-items: center; }
+  .concept-text p { font-size: 16px; line-height: 1.8; color: var(--muted); margin-bottom: 18px; }
+  .concept-text p strong { color: var(--text); font-weight: 600; }
+  .concept-text h2 { margin-bottom: 24px; }
+
+  .analysis-caption { font-size: 13.5px; line-height: 1.7; color: var(--muted-2); font-style: italic; border-top: 1px solid var(--glass-border); padding-top: 18px; margin-top: 4px; }
+  .analysis-body { padding: 30px 30px 26px; }
+
+  /* ── 02 HISTORY ── */
+  .history-header { margin-bottom: 60px; }
+  .timeline { position: relative; margin-bottom: 76px; }
+  .timeline::before { content: ''; position: absolute; left: 128px; top: 4px; bottom: 4px; width: 1px; background: linear-gradient(to bottom, var(--ion-ring), var(--glass-border), transparent); }
+
+  .tl-item { display: grid; grid-template-columns: 128px 1fr; margin-bottom: 44px; opacity: 0; transform: translateX(-16px); transition: opacity 0.6s, transform 0.6s; }
+  .tl-item.visible { opacity: 1; transform: translateX(0); }
+  .tl-year { font-size: 12px; font-weight: 600; color: var(--ion); padding-top: 4px; text-align: right; padding-right: 28px; line-height: 1.35; }
+  .tl-content { padding-left: 28px; position: relative; }
+  .tl-content::before { content: ''; position: absolute; left: -4.5px; top: 7px; width: 9px; height: 9px; background: var(--ion); border-radius: 50%; box-shadow: 0 0 0 4px var(--ion-soft); }
+  .tl-name { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 7px; }
+  .tl-desc { font-size: 14.5px; line-height: 1.7; color: var(--muted); max-width: 560px; }
+  .tl-desc strong { color: var(--amber); font-weight: 600; }
+
+  .type-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .type-card { padding: 26px 24px; transition: transform 0.25s ease, background 0.25s ease; }
+  .type-card:hover { transform: translateY(-3px); }
+  .type-tag { font-family: 'Unbounded', sans-serif; font-size: 12px; font-weight: 600; color: var(--ion); margin-bottom: 12px; display: block; }
+  .type-desc { font-size: 13.5px; line-height: 1.6; color: var(--muted); margin-bottom: 14px; }
+  .type-example { font-size: 12.5px; color: var(--amber); padding: 9px 13px; background: var(--amber-soft); border-radius: 10px; }
+
+  /* ── 03 SCANNER ── */
+  .scanner-intro { max-width: 620px; margin: 0 auto 48px; text-align: center; }
+  .scanner-intro h2 { margin: 8px 0 18px; }
+  .scanner-intro p { font-size: 15.5px; line-height: 1.75; color: var(--muted); }
+
+  .scanner-widget { max-width: 740px; margin: 0 auto; }
+  .scanner-chips { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-bottom: 20px; }
+
+  .chip {
+    font-family: 'Hanken Grotesk', sans-serif;
+    font-size: 12.5px;
+    padding: 10px 16px;
+    background: rgba(255,255,255,0.045);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    max-width: 240px;
+    text-align: left;
+    line-height: 1.4;
+  }
+  .chip:hover { border-color: var(--ion-ring); color: var(--text); }
+  .chip.active { border-color: var(--ion); color: var(--ion); background: var(--ion-soft); }
+
+  .scanner-sentence {
+    position: relative;
+    padding: 46px 32px 36px;
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(17px, 2.2vw, 23px);
+    font-weight: 400;
+    text-align: center;
+    color: var(--text);
+    overflow: hidden;
+    min-height: 106px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .scan-sweep {
+    position: absolute; top: 0; bottom: 0; left: -14%; width: 14%;
+    background: linear-gradient(90deg, transparent, rgba(111,233,255,0.28), transparent);
+    opacity: 0;
+  }
+  .scan-sweep.run { animation: sweep 0.75s ease-out; }
+  @keyframes sweep { 0% { left: -14%; opacity: 1; } 90% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+
+  .subj-mark {
+    background: transparent; color: var(--text);
+    padding: 3px 10px; border-radius: 999px;
+    transition: all 0.4s ease;
+  }
+  .subj-mark.revealed { color: var(--ion); background: var(--ion-soft); }
+
+  .scanner-readout { border-top: 1px solid var(--glass-border); padding: 22px 32px 28px; }
+  .readout-row { display: flex; gap: 14px; align-items: baseline; margin-bottom: 10px; }
+  .readout-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); width: 66px; flex-shrink: 0; }
+  .readout-value { font-size: 14.5px; color: var(--text); font-weight: 600; }
+  .readout-note { font-size: 13px; line-height: 1.6; color: var(--muted); margin-top: 12px; font-style: italic; }
+
+  /* ── 04 UNKNOWN ── */
+  .unknown-grid { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 60px; margin-bottom: 50px; }
+  .unknown-text h2 { margin: 8px 0 20px; }
+  .unknown-text p { font-size: 15.5px; line-height: 1.8; color: var(--muted); }
+
+  .examples-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .example-card { padding: 18px 20px; font-size: 13.5px; line-height: 1.6; color: var(--muted); transition: transform 0.25s ease; }
+  .example-card:hover { transform: translateY(-2px); }
+
+  .incomplete-callout { padding: 32px 36px; max-width: 700px; background: linear-gradient(155deg, var(--amber-soft), rgba(255,255,255,0.03)); border-color: var(--amber-ring); }
+  .callout-tag { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: var(--amber); display: block; margin-bottom: 14px; }
+  .callout-sentence { font-family: 'Unbounded', sans-serif; font-size: 19px; font-weight: 500; color: var(--text); margin-bottom: 14px; }
+  .callout-text { font-size: 14px; line-height: 1.75; color: var(--muted); }
+
+  /* ── 05 MISSION LOG ── */
+  .log-header { margin-bottom: 52px; max-width: 640px; }
+  .log-header h2 { margin: 8px 0 0; }
+
+  .log-entry { padding: 32px 36px; max-width: 760px; margin-bottom: 32px; }
+  .log-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted-2); margin-bottom: 20px; text-transform: uppercase; }
+  .log-meta .log-time { color: var(--muted); }
+  .log-entry p { font-size: 15px; line-height: 1.75; color: var(--muted); margin-bottom: 18px; }
+  .log-entry p:last-child { margin-bottom: 0; }
+  .log-entry em { color: var(--text); font-style: italic; }
+  .log-entry strong { color: var(--ion); font-weight: 600; }
+
+  .log-transmission { font-family: 'Unbounded', sans-serif; font-size: 17px; font-weight: 500; color: var(--text); padding: 16px 20px; background: rgba(255,255,255,0.04); border-radius: var(--radius-md); margin-bottom: 18px; }
+
+  .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 760px; margin-bottom: 32px; }
+  .compare-card { padding: 24px; position: relative; overflow: hidden; }
+  .compare-card::before { content: ''; position: absolute; top: 0; left: 18px; right: 18px; height: 3px; border-radius: 0 0 4px 4px; }
+  .compare-card.good::before { background: var(--ion); box-shadow: 0 0 10px var(--ion-ring); }
+  .compare-card.bad::before { background: var(--amber); box-shadow: 0 0 10px var(--amber-ring); }
+  .compare-tag { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--muted-2); display: block; margin-bottom: 12px; text-transform: uppercase; }
+  .compare-card p { font-family: 'Unbounded', sans-serif; font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 16px; }
+  .compare-result { font-size: 12px; }
+  .compare-card.good .compare-result { color: var(--ion); }
+  .compare-card.bad .compare-result { color: var(--amber); }
+
+  .log-closing { max-width: 700px; font-size: 16px; line-height: 1.85; color: var(--muted); margin-bottom: 16px; }
+  .log-closing.italic { font-style: italic; color: var(--text); }
+
+  /* ── CREW ── */
+  .crew-section {
+    padding: 70px 0;
+    border-top: 1px solid var(--glass-border);
+    background-image:
+      linear-gradient(135deg, rgba(5,6,12,0.84) 0%, rgba(5,6,12,0.3) 50%, rgba(5,6,12,0.86) 100%),
+      url('https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1800&q=80');
+  }
+  .crew-label { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); margin-bottom: 28px; }
+  .crew-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .crew-member { display: flex; align-items: center; gap: 14px; padding: 12px 20px 12px 14px; }
+  .crew-num { font-family: 'Unbounded', sans-serif; font-size: 11px; font-weight: 600; color: var(--ion); width: 20px; text-align: center; }
+  .crew-name { font-family: 'Unbounded', sans-serif; font-size: 14.5px; font-weight: 600; }
+  .crew-role { font-size: 12px; color: var(--muted-2); margin-top: 2px; }
+
+  /* ═══════════════════════════════════════════════
+     06 VISOR 360 — porthole
+     ═══════════════════════════════════════════════ */
+  .viewer-header { max-width: 620px; margin: 0 auto 40px; text-align: center; }
+  .viewer-header h2 { margin: 8px 0 16px; }
+  .viewer-header p { font-size: 15px; line-height: 1.75; color: var(--muted); }
+
+  .porthole-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+  .porthole-tab {
+    font-family: 'Hanken Grotesk', sans-serif; font-size: 12px; font-weight: 500;
+    padding: 9px 18px; border-radius: 999px;
+    background: rgba(255,255,255,0.045); border: 1px solid var(--glass-border);
+    color: var(--muted); cursor: pointer; transition: all 0.2s;
+  }
+  .porthole-tab:hover { color: var(--text); border-color: var(--ion-ring); }
+  .porthole-tab.active { color: var(--ion); border-color: var(--ion); background: var(--ion-soft); }
+
+  .porthole { max-width: 920px; margin: 0 auto; }
+
+  .porthole-bezel {
+    position: relative;
+    padding: 30px;
+    border-radius: 34px;
+    background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0.015) 60%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-line),
+      inset 0 -2px 12px rgba(0,0,0,0.5),
+      0 30px 70px -28px rgba(0,0,0,0.7);
+  }
+
+  .porthole-rivet {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.16);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.4), 0 1px 2px rgba(0,0,0,0.5);
+  }
+  .porthole-rivet.tl { top: 14px; left: 14px; }
+  .porthole-rivet.tr { top: 14px; right: 14px; }
+  .porthole-rivet.bl { bottom: 14px; left: 14px; }
+  .porthole-rivet.br { bottom: 14px; right: 14px; }
+
+  .porthole-plate {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 16px; margin-bottom: 16px;
+    background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 999px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  }
+  .porthole-led { width: 6px; height: 6px; border-radius: 50%; background: var(--ion); box-shadow: 0 0 6px 2px var(--ion-soft); animation: dot-pulse 2.4s ease-in-out infinite; }
+
+  .porthole-glass {
+    width: 100%; height: 460px;
+    border-radius: 22px;
+    background-color: #030410;
+    background-repeat: repeat-x;
+    border: 1px solid rgba(255,255,255,0.08);
+    cursor: grab;
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.4), inset 0 30px 60px -30px rgba(0,0,0,0.7);
+  }
+  .porthole-glass.dragging { cursor: grabbing; }
+
+  .porthole-vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 90px 20px rgba(3,4,16,0.75);
+    border-radius: 22px;
+  }
+
+  .viewer-reticle { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); pointer-events: none; opacity: 0.4; }
+  .viewer-reticle::before, .viewer-reticle::after { content: ''; position: absolute; background: var(--ion); }
+  .viewer-reticle::before { left: 50%; top: 0; width: 1px; height: 100%; transform: translateX(-50%); }
+  .viewer-reticle::after { top: 50%; left: 0; height: 1px; width: 100%; transform: translateY(-50%); }
+
+  .viewer-corner { position: absolute; width: 16px; height: 16px; border: 1.5px solid rgba(111,233,255,0.55); pointer-events: none; }
+  .viewer-corner.tl { top: 14px; left: 14px; border-right: none; border-bottom: none; border-radius: 6px 0 0 0; }
+  .viewer-corner.tr { top: 14px; right: 14px; border-left: none; border-bottom: none; border-radius: 0 6px 0 0; }
+  .viewer-corner.bl { bottom: 14px; left: 14px; border-right: none; border-top: none; border-radius: 0 0 0 6px; }
+  .viewer-corner.br { bottom: 14px; right: 14px; border-left: none; border-top: none; border-radius: 0 0 6px 0; }
+
+  .porthole-hint { display: flex; justify-content: space-between; margin-top: 16px; font-size: 11px; letter-spacing: 0.04em; color: var(--muted-2); flex-wrap: wrap; gap: 8px; }
+  .porthole-hint .credit strong { color: var(--ion); font-weight: 600; }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 40px 48px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+    border-top: 1px solid var(--glass-border);
+  }
+  .footer-logo { font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: 13px; color: var(--ion); }
+  .footer-text { font-size: 11.5px; color: var(--muted-2); }
+  .footer-col { display: flex; flex-direction: column; gap: 6px; }
+  .footer-col.end { align-items: flex-end; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
+  }
+
+  @media (max-width: 860px) {
+    .topbar { top: 10px; padding: 0 14px; }
+    .topbar-inner { padding: 10px; }
+    .topbar-nav { display: none; }
+    .hero { padding: 0 20px 60px; }
+    .hero-dial { display: none; }
+    .section-inner { padding: 0 20px; }
+    .concept-grid, .unknown-grid { grid-template-columns: 1fr; gap: 36px; }
+    .examples-grid { grid-template-columns: 1fr; }
+    .compare-row { grid-template-columns: 1fr; }
+    .timeline::before { left: 82px; }
+    .tl-item { grid-template-columns: 82px 1fr; }
+    footer { flex-direction: column; align-items: flex-start; text-align: left; }
+    .footer-col.end { align-items: flex-start; }
+    .porthole-glass { height: 300px; }
+    .porthole-bezel { padding: 18px; border-radius: 26px; }
+    .scanner-chips { gap: 7px; }
+    .chip { max-width: none; }
+  }
+</style>
+</head>
+<body class="boot-lock">
+
+<canvas id="starfield"></canvas>
+<div class="atmosphere"></div>
+
+<!-- SECUENCIA DE ENCENDIDO -->
+<div class="boot-overlay" id="bootOverlay">
+  <div class="boot-panel glass-panel">
+    <div class="boot-ring">
+      <svg viewBox="0 0 120 120">
+        <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+        <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52"></circle>
+      </svg>
+      <span class="boot-pct" id="bootPct">0%</span>
+    </div>
+    <p class="boot-label">Secuencia de encendido</p>
+    <p class="boot-status" id="bootStatus"></p>
+  </div>
+  <p class="boot-skip">Toca o pulsa una tecla para omitir</p>
+</div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-inner glass-panel glass-panel--pill">
+    <div class="brand">ESPACIO<span class="brand-ext">.sys</span></div>
+    <nav>
+      <ul class="topbar-nav" style="display:flex; list-style:none;">
+        <li><a href="#concepto">Concepto</a></li>
+        <li><a href="#historia">Historia</a></li>
+        <li><a href="#escaner">Escáner</a></li>
+        <li><a href="#bitacora">Bitácora</a></li>
+        <li><a href="galma%20ia/malgaia.html">Galma IA</a></li>
+        <li><a href="protocolo-02.html">Protocolo 02</a></li>
+        <li><a href="#visor">Visor 360</a></li>
+      </ul>
+    </nav>
+    <div class="status-chip"><span class="status-dot"></span>En línea</div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero-dial"><div class="hero-dial-rotor"><span></span></div></div>
+  <div class="hero-beam"></div>
+
+  <div class="hero-content">
+    <span class="badge glass-panel glass-panel--pill hero-badge">Transmisión B3DA · Lengua × Exploración espacial</span>
+    <h1 class="hero-title">
+      El <span class="accent">Sujeto</span>
+      <span class="sub">La voz detrás de cada misión</span>
+    </h1>
+    <div class="hero-meta">
+      <div class="hero-meta-tags glass-panel glass-panel--pill">
+        <span>Gramática</span><i></i><span>Tecnología</span><i></i><span>B3DA</span>
+      </div>
+      <a href="#concepto" class="hero-cta glass-panel glass-panel--pill glass-panel--interactive">
+        Iniciar transmisión
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 01 CONCEPTO -->
+<section class="section section--concepto" id="concepto">
+  <div class="section-inner">
+    <div class="concept-grid">
+      <div class="concept-text reveal">
+        <span class="phase-tag">Fase 01 · Concepto</span>
+        <h2>¿Qué es<br>el sujeto?</h2>
+        <p>Al principio, cuando aprendimos lenguaje, nos enseñaron cosas básicas como identificar verbos, adjetivos y el sujeto de una oración. Y seguramente más de uno pensó: <em>"¿Para qué me servirá saber quién realiza la acción?"</em></p>
+        <p>Pero el <strong>sujeto</strong> es la palabra o conjunto de palabras que indica quién realiza la acción del verbo o de quién se está hablando en la oración. Es como el protagonista de una misión espacial: puede haber muchos acontecimientos ocurriendo, pero siempre necesitamos saber quién los está realizando.</p>
+        <p>Sin sujeto, sería difícil saber quién realiza la acción y la oración perdería gran parte de su significado.</p>
+        <p class="byline">Ariana &amp; Lainez — transmisión 01</p>
+      </div>
+
+      <div class="glass-panel glass-panel--interactive reveal" style="transition-delay:0.15s">
+        <div class="panel-head">
+          <span class="status-dot"></span>
+          <span class="panel-title">Identificador de sujeto</span>
+        </div>
+        <div class="analysis-body">
+          <p class="field-label">Oración de entrada</p>
+          <p class="field-value italic">"La nave explora un planeta desconocido."</p>
+          <p class="field-label">Consulta</p>
+          <p class="field-value italic soft">¿Quién explora un planeta desconocido?</p>
+          <p class="field-label">Sujeto detectado</p>
+          <span class="result-chip">La nave</span>
+          <p class="analysis-caption">"Es como acercarse a la puerta de una nave: necesitamos saber quién la abre antes de entender la historia que sigue."</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 HISTORIA -->
+<section class="section section--historia" id="historia">
+  <div class="section-inner">
+    <div class="history-header reveal">
+      <span class="phase-tag">Fase 02 · Historia</span>
+      <h2>De Aristóteles<br>a la actualidad</h2>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-year">S. IV a.C.</div>
+        <div class="tl-content">
+          <div class="tl-name">Filósofos griegos</div>
+          <div class="tl-desc">Aristóteles y los antiguos filósofos griegos comenzaron a analizar <strong>cómo se construían las oraciones</strong> y cómo las personas expresaban sus pensamientos.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">Siglos posteriores</div>
+        <div class="tl-content">
+          <div class="tl-name">Lingüistas &amp; gramáticos</div>
+          <div class="tl-desc">Con el paso de los siglos, perfeccionaron estas ideas hasta llegar a las <strong>reglas que usamos actualmente</strong> en cualquier idioma.</div>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">Actualidad</div>
+        <div class="tl-content">
+          <div class="tl-name">Cuatro formas de un sujeto</div>
+          <div class="tl-desc">Hoy sabemos que el sujeto puede presentarse de maneras distintas según cómo y si aparece escrito en la oración.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="type-grid reveal">
+      <div class="type-card glass-panel">
+        <span class="type-tag">Simple</span>
+        <p class="type-desc">El núcleo del sujeto es una sola palabra.</p>
+        <p class="type-example">El robot encontró agua.</p>
+      </div>
+      <div class="type-card glass-panel">
+        <span class="type-tag">Compuesto</span>
+        <p class="type-desc">Dos o más núcleos unidos realizan la acción.</p>
+        <p class="type-example">Los astronautas y los ingenieros revisaron la nave.</p>
+      </div>
+      <div class="type-card glass-panel">
+        <span class="type-tag">Tácito</span>
+        <p class="type-desc">No aparece escrito, pero se sobreentiende por el verbo.</p>
+        <p class="type-example">(Nosotros) exploramos el cosmos.</p>
+      </div>
+      <div class="type-card glass-panel">
+        <span class="type-tag">Expreso</span>
+        <p class="type-desc">Aparece escrito de forma clara en la oración.</p>
+        <p class="type-example">La nave explora un planeta desconocido.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 ESCÁNER -->
+<section class="section section--escaner" id="escaner">
+  <div class="section-inner">
+    <div class="scanner-intro reveal">
+      <span class="phase-tag">Fase 03 · Identificación</span>
+      <h2>¿Quién realiza<br>la acción?</h2>
+      <p>Cada vez que descubrimos algo nuevo en el universo necesitamos identificar quién realiza la acción. Selecciona una transmisión recibida y deja que el sistema escanee la oración para encontrar su sujeto.</p>
+    </div>
+
+    <div class="scanner-widget reveal" style="transition-delay:0.1s">
+      <div class="scanner-chips" id="scannerChips"></div>
+
+      <div class="glass-panel">
+        <div class="panel-head">
+          <span class="status-dot"></span>
+          <span class="panel-title">Escáner de oraciones</span>
+        </div>
+        <div class="scanner-sentence" id="scannerSentence">
+          <div class="scan-sweep" id="scanSweep"></div>
+          <span id="sentenceText"></span>
+        </div>
+        <div class="scanner-readout">
+          <div class="readout-row"><span class="readout-label">Sujeto</span><span class="readout-value" id="readoutSubject">—</span></div>
+          <div class="readout-row"><span class="readout-label">Tipo</span><span class="readout-value" id="readoutType">—</span></div>
+          <p class="readout-note" id="readoutNote">Selecciona una oración para iniciar el escaneo.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 LO DESCONOCIDO -->
+<section class="section section--unknown">
+  <div class="section-inner">
+    <div class="unknown-grid">
+      <div class="unknown-text reveal">
+        <span class="phase-tag">Fase 04 · Más allá</span>
+        <h2>El sujeto y<br>lo desconocido</h2>
+        <p>¿Y qué tiene que ver el sujeto con el espacio y lo desconocido? Muchísimo. Cada vez que descubrimos algo nuevo en el universo, el sujeto nos permite identificar al protagonista del descubrimiento.</p>
+        <p class="byline">Angie — transmisión 04</p>
+      </div>
+      <div class="examples-grid reveal" style="transition-delay:0.1s">
+        <div class="example-card glass-panel"><span class="mark">El telescopio</span> detectó una señal extraña.</div>
+        <div class="example-card glass-panel"><span class="mark">Los científicos</span> analizaron los datos.</div>
+        <div class="example-card glass-panel"><span class="mark">Una sonda</span> exploró una luna desconocida.</div>
+        <div class="example-card glass-panel"><span class="mark">Los astronautas</span> investigaron la superficie del planeta.</div>
+      </div>
+    </div>
+
+    <div class="incomplete-callout glass-panel reveal">
+      <span class="callout-tag">⚠ Transmisión incompleta</span>
+      <p class="callout-sentence">"Descubrió una galaxia."</p>
+      <p class="callout-text">Imaginen leer una noticia que dijera solamente esto. La información estaría incompleta porque no sabríamos quién realizó el hallazgo. Por eso el sujeto es tan importante: nos ayuda a comprender quién está explorando lo desconocido.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 05 BITÁCORA -->
+<section class="section section--bitacora" id="bitacora">
+  <div class="section-inner">
+    <div class="log-header reveal">
+      <span class="phase-tag">Fase 05 · Caso de estudio</span>
+      <h2>Bitácora<br>de misión</h2>
+    </div>
+
+    <div class="log-entry glass-panel reveal" style="transition-delay:0.1s">
+      <div class="log-meta"><span>Bitácora · Sol 1</span><span class="log-time">04:12 UTC</span></div>
+      <p>Imaginemos ahora una situación sencilla. Un robot explorador aterriza en un planeta desconocido y comienza a enviar información a la Tierra.</p>
+      <div class="log-transmission">"El robot encontró agua."</div>
+      <p>Si preguntamos: <em>¿Quién encontró agua?</em> La respuesta es clara: <strong>"El robot"</strong>. Ese es el sujeto.</p>
+    </div>
+
+    <div class="compare-row reveal" style="transition-delay:0.15s">
+      <div class="compare-card good glass-panel">
+        <span class="compare-tag">Con sujeto</span>
+        <p>"El robot encontró agua."</p>
+        <span class="compare-result">✓ Transmisión completa</span>
+      </div>
+      <div class="compare-card bad glass-panel">
+        <span class="compare-tag">Sin sujeto</span>
+        <p>"Encontró agua."</p>
+        <span class="compare-result">⚠ Falta el protagonista</span>
+      </div>
+    </div>
+
+    <p class="log-closing reveal">Todavía entendemos la acción, pero ya no sabemos exactamente quién la realizó. Es parecido a explorar el espacio sin saber quién envió la misión: tenemos información, pero nos falta el protagonista. Por eso podemos decir que el sujeto es como <strong style="color:var(--text)">el capitán de una expedición</strong>: guía la oración y nos permite identificar quién realiza cada acción.</p>
+    <p class="log-closing italic reveal">Y así como los exploradores buscan respuestas entre las estrellas, nosotros usamos el sujeto para descubrir quién es el protagonista detrás de cada historia, cada descubrimiento y cada aventura en lo desconocido.</p>
+  </div>
+</section>
+
+<!-- TRIPULACIÓN -->
+<section class="crew-section">
+  <div class="section-inner">
+    <p class="crew-label">Tripulación de la misión</p>
+    <div class="crew-row">
+      <div class="crew-member glass-panel">
+        <div class="crew-num">01</div>
+        <div><div class="crew-name">Ariana</div><div class="crew-role">Introducción &amp; exploración del lenguaje</div></div>
+      </div>
+      <div class="crew-member glass-panel">
+        <div class="crew-num">02</div>
+        <div><div class="crew-name">Lainez</div><div class="crew-role">Definición del sujeto</div></div>
+      </div>
+      <div class="crew-member glass-panel">
+        <div class="crew-num">03</div>
+        <div><div class="crew-name">Guerra</div><div class="crew-role">Historia &amp; bitácora de misión</div></div>
+      </div>
+      <div class="crew-member glass-panel">
+        <div class="crew-num">04</div>
+        <div><div class="crew-name">Angie</div><div class="crew-role">El sujeto y lo desconocido</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 VISOR 360 -->
+<section class="section section--visor" id="visor">
+  <div class="section-inner">
+    <div class="viewer-header reveal">
+      <span class="phase-tag">Fase 06 · Visor orbital</span>
+      <h2>Explora en<br>360 grados</h2>
+      <p>Arrastra dentro del panel para mirar alrededor, igual que un astronauta girando dentro de su nave. Cambia de escena y ajusta el zoom para inspeccionar cada transmisión visual.</p>
+    </div>
+
+    <div class="porthole-tabs" id="viewerTabs"></div>
+
+    <div class="porthole reveal" style="transition-delay:0.1s">
+      <div class="porthole-bezel">
+        <span class="porthole-rivet tl"></span><span class="porthole-rivet tr"></span>
+        <span class="porthole-rivet bl"></span><span class="porthole-rivet br"></span>
+
+        <div class="porthole-plate"><span class="porthole-led"></span>Visor orbital · Panel 06</div>
+
+        <div class="porthole-glass" id="viewerScreen">
+          <div class="porthole-vignette"></div>
+          <div class="viewer-corner tl"></div>
+          <div class="viewer-corner tr"></div>
+          <div class="viewer-corner bl"></div>
+          <div class="viewer-corner br"></div>
+          <div class="viewer-reticle"></div>
+        </div>
+      </div>
+
+      <div class="porthole-hint">
+        <span>Arrastra para mirar · Rueda para zoom</span>
+        <span class="credit">Visor orbital — <strong>Proyecto B3DA</strong></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-col">
+    <div class="footer-logo">[ SUJETO ]</div>
+    <div class="footer-text">Gramática × Exploración Espacial — El Sujeto · B3DA 2026</div>
+  </div>
+  <div class="footer-col end">
+    <div class="status-chip"><span class="status-dot"></span>Señal estable</div>
+    <div class="footer-text">Fin de la transmisión 🛰</div>
+  </div>
+</footer>
+
+<script>
+// ── SECUENCIA DE ENCENDIDO ──
+(function () {
+  const messages = [
+    'Encendiendo núcleo de vuelo…',
+    'Calibrando antena de comunicación…',
+    'Sincronizando con la nave nodriza…',
+    'Cargando módulo lingüístico EL_SUJETO…',
+    'Enlace establecido. Bienvenido a bordo.'
+  ];
+  const overlay = document.getElementById('bootOverlay');
+  const statusEl = document.getElementById('bootStatus');
+  const pctEl = document.getElementById('bootPct');
+  const ringFill = document.getElementById('ringFill');
+  const CIRC = 327;
+  let i = 0, done = false, timers = [];
+
+  function step() {
+    statusEl.classList.add('fade');
+    setTimeout(() => {
+      statusEl.textContent = messages[i];
+      statusEl.classList.remove('fade');
+      const pct = Math.round(((i + 1) / messages.length) * 100);
+      pctEl.textContent = pct + '%';
+      ringFill.style.strokeDashoffset = CIRC - (CIRC * pct / 100);
+      i++;
+      if (i < messages.length) {
+        timers.push(setTimeout(step, 620));
+      } else {
+        timers.push(setTimeout(finishBoot, 700));
+      }
+    }, 180);
+  }
+
+  function finishBoot() {
+    if (done) return;
+    done = true;
+    timers.forEach(clearTimeout);
+    overlay.classList.add('hide');
+    document.body.classList.remove('boot-lock');
+    document.body.classList.add('booted');
+    setTimeout(() => { overlay.style.display = 'none'; }, 650);
+  }
+
+  timers.push(setTimeout(step, 250));
+  overlay.addEventListener('click', finishBoot);
+  window.addEventListener('keydown', finishBoot, { once: true });
+})();
+
+// ── CAMPO ESTELAR ──
+(function () {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const count = Math.min(220, Math.floor((canvas.width * canvas.height) / 9000));
+    stars = Array.from({ length: count }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.3 + 0.3,
+      phase: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.015 + 0.005
+    }));
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase + t * s.speed));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(244,241,234,' + a.toFixed(2) + ')';
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(draw);
+})();
+
+// ── BRILLO DE VIDRIO (liquid glass sheen que sigue al cursor) ──
+(function () {
+  document.querySelectorAll('.glass-panel--interactive').forEach(el => {
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+      el.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+    });
+  });
+})();
+
+// ── REVELADO AL HACER SCROLL ──
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal, .tl-item').forEach(el => obs.observe(el));
+
+// ── ESCÁNER DE ORACIONES ──
+(function () {
+  const SENTENCES = [
+    { text: 'Los astrónomos observaron las estrellas.', subj: 'Los astrónomos', type: 'SIMPLE', note: 'El núcleo "astrónomos" realiza la acción de observar.' },
+    { text: 'La nave explora un planeta desconocido.', subj: 'La nave', type: 'SIMPLE', note: 'Preguntamos "¿quién explora?" y la respuesta es el sujeto.' },
+    { text: 'El telescopio detectó una señal extraña.', subj: 'El telescopio', type: 'SIMPLE', note: 'Un solo núcleo realiza el hallazgo: el telescopio.' },
+    { text: 'Una sonda exploró una luna desconocida.', subj: 'Una sonda', type: 'SIMPLE', note: 'El sujeto puede ser cualquier protagonista, humano o no.' },
+    { text: 'Los astronautas y los ingenieros revisaron la nave.', subj: 'Los astronautas y los ingenieros', type: 'COMPUESTO', note: 'Dos núcleos coordinados realizan la acción en conjunto.' },
+    { text: 'El robot encontró agua.', subj: 'El robot', type: 'SIMPLE', note: 'Como en la bitácora de misión: el robot es quien encuentra.' },
+    { text: 'Encontró agua.', subj: null, type: 'TÁCITO', note: 'El verbo no indica explícitamente quién realizó la acción. Sin contexto, la transmisión queda incompleta.' },
+    { text: 'Descubrió una galaxia.', subj: null, type: 'TÁCITO', note: 'Como una noticia incompleta: falta el sujeto expreso para saber quién hizo el descubrimiento.' }
+  ];
+
+  const chipsWrap = document.getElementById('scannerChips');
+  const sentenceText = document.getElementById('sentenceText');
+  const sweep = document.getElementById('scanSweep');
+  const readoutSubject = document.getElementById('readoutSubject');
+  const readoutType = document.getElementById('readoutType');
+  const readoutNote = document.getElementById('readoutNote');
+
+  SENTENCES.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.textContent = s.text;
+    btn.addEventListener('click', () => activate(i));
+    chipsWrap.appendChild(btn);
+  });
+
+  const chips = chipsWrap.querySelectorAll('.chip');
+
+  function activate(i) {
+    chips.forEach((c, ci) => c.classList.toggle('active', ci === i));
+    const s = SENTENCES[i];
+
+    sweep.classList.remove('run');
+    void sweep.offsetWidth;
+    sweep.classList.add('run');
+
+    if (s.subj) {
+      sentenceText.innerHTML = s.text.replace(s.subj, '<mark class="subj-mark" id="liveMark">' + s.subj + '</mark>');
+    } else {
+      sentenceText.textContent = s.text;
+    }
+
+    readoutSubject.textContent = '—';
+    readoutType.textContent = '—';
+    readoutNote.textContent = 'Escaneando transmisión...';
+
+    setTimeout(() => {
+      readoutSubject.textContent = s.subj ? s.subj.toUpperCase() : 'NO IDENTIFICADO';
+      readoutType.textContent = s.type;
+      readoutNote.textContent = s.note;
+      const mark = document.getElementById('liveMark');
+      if (mark) mark.classList.add('revealed');
+    }, 420);
+  }
+
+  activate(1);
+})();
+
+// ═══════════════════════════════════════════════════════════════════
+// ── VISOR 360 · PORTHOLE ──
+//
+// 📸 CÓMO AGREGAR TUS PROPIAS IMÁGENES DE BLENDER
+// ───────────────────────────────────────────────
+// 1. Sube tus renders a una carpeta llamada "img" junto a este archivo
+//    HTML (el mismo lugar donde subas espacio-liquidglass.html a tu VPS).
+// 2. Escribe la ruta en la propiedad "src" de cada escena en el arreglo
+//    SCENES de abajo. Ejemplos válidos:
+//      src: 'img/nebulosa.jpg'
+//      src: 'img/estacion-render-01.png'
+//      src: 'https://mi-servidor.com/imagenes/marte.jpg'
+// 3. ¿Panorámica 360° real? Agrega loop: true.
+//    → En Blender: cámara tipo "Panorámica" con proyección
+//      "Equirectangular", renderizada a una relación de aspecto 2:1
+//      (por ejemplo 4096x2048). Así el giro se ve perfecto y sin costuras.
+// 4. ¿Un render normal (una sola toma, no panorámica)? Deja loop: false
+//    (o no escribas nada). El visor la centra y puedes moverte dentro
+//    de sus límites sin que se vea repetida ni cortada rara.
+// 5. Si dejas "src" vacío (''), el visor genera automáticamente una
+//    escena de ejemplo por código, para que el panel nunca se vea
+//    vacío mientras preparas tus imágenes.
+// ═══════════════════════════════════════════════════════════════════
+(function () {
+  const screen = document.getElementById('viewerScreen');
+  const tabsWrap = document.getElementById('viewerTabs');
+
+  function makeCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 1600; c.height = 640;
+    return c;
+  }
+
+  function drawNebula(ctx, w, h) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#0a0e22'); g.addColorStop(0.6, '#0d0a1c'); g.addColorStop(1, '#040308');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    const blobs = [
+      { x: 0.15, y: 0.4, r: 260, c: 'rgba(120,60,200,0.22)' },
+      { x: 0.4, y: 0.55, r: 220, c: 'rgba(111,233,255,0.16)' },
+      { x: 0.7, y: 0.3, r: 300, c: 'rgba(255,120,160,0.14)' },
+      { x: 0.9, y: 0.6, r: 200, c: 'rgba(255,179,94,0.12)' }
+    ];
+    blobs.forEach(b => {
+      const rg = ctx.createRadialGradient(b.x * w, b.y * h, 0, b.x * w, b.y * h, b.r);
+      rg.addColorStop(0, b.c); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+    });
+    for (let i = 0; i < 420; i++) {
+      const x = Math.random() * w, y = Math.random() * h * 0.92;
+      const r = Math.random() * 1.4 + 0.2;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(244,241,234,' + (Math.random() * 0.7 + 0.2).toFixed(2) + ')';
+      ctx.fill();
+    }
+  }
+
+  function drawMars(ctx, w, h) {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#1a0e0a'); sky.addColorStop(0.55, '#5c2c18'); sky.addColorStop(0.78, '#b3633a'); sky.addColorStop(1, '#e0a06a');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 120; i++) {
+      const x = Math.random() * w, y = Math.random() * h * 0.35;
+      ctx.beginPath(); ctx.arc(x, y, Math.random() * 1 + 0.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.4).toFixed(2) + ')';
+      ctx.fill();
+    }
+    const baseY = h * 0.78;
+    ctx.beginPath(); ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 4) {
+      const y = baseY - 26 * Math.sin((x / w) * Math.PI * 2 * 3) - 14 * Math.sin((x / w) * Math.PI * 2 * 7 + 1.4) - 6 * Math.sin((x / w) * Math.PI * 2 * 13 + 0.6);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h); ctx.closePath();
+    const ground = ctx.createLinearGradient(0, baseY - 40, 0, h);
+    ground.addColorStop(0, '#7a3a22'); ground.addColorStop(1, '#3a1810');
+    ctx.fillStyle = ground; ctx.fill();
+    for (let i = 0; i < 40; i++) {
+      const x = (i / 40) * w + Math.sin(i) * 10;
+      const y = baseY + Math.random() * (h - baseY) * 0.6;
+      ctx.beginPath(); ctx.ellipse(x, y, Math.random() * 10 + 4, Math.random() * 5 + 2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fill();
+    }
+  }
+
+  function drawStation(ctx, w, h) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#1b2240'); g.addColorStop(1, '#0a0e1f');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    const panels = 16, pw = w / panels;
+    for (let i = 0; i < panels; i++) {
+      ctx.strokeStyle = 'rgba(160,170,200,0.18)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(i * pw, 0); ctx.lineTo(i * pw, h * 0.82); ctx.stroke();
+      [0.08, 0.82].forEach(fy => {
+        ctx.beginPath(); ctx.arc(i * pw + 6, fy * h, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(160,170,200,0.35)'; ctx.fill();
+      });
+      if (i % 3 === 1) {
+        const wx = i * pw + pw * 0.18, ww = pw * 0.64, wy = h * 0.22, wh = h * 0.38;
+        ctx.fillStyle = '#020308'; ctx.fillRect(wx, wy, ww, wh);
+        ctx.strokeStyle = 'rgba(190,200,225,0.4)'; ctx.lineWidth = 4; ctx.strokeRect(wx, wy, ww, wh);
+        for (let s = 0; s < 18; s++) {
+          ctx.beginPath(); ctx.arc(wx + Math.random() * ww, wy + Math.random() * wh * 0.7, Math.random() * 1, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(244,241,234,0.8)'; ctx.fill();
+        }
+        const earth = ctx.createLinearGradient(wx, wy + wh * 0.6, wx, wy + wh);
+        earth.addColorStop(0, 'rgba(80,160,210,0)'); earth.addColorStop(1, 'rgba(80,160,210,0.55)');
+        ctx.fillStyle = earth; ctx.fillRect(wx, wy + wh * 0.6, ww, wh * 0.4);
+      }
+    }
+    ctx.fillStyle = 'rgba(5,8,18,0.9)'; ctx.fillRect(0, h * 0.82, w, h * 0.18);
+    for (let x = 0; x < w; x += 18) {
+      ctx.strokeStyle = 'rgba(160,170,200,0.15)';
+      ctx.beginPath(); ctx.moveTo(x, h * 0.82); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let i = 0; i < panels * 2; i++) {
+      const x = (i / (panels * 2)) * w + pw * 0.3;
+      ctx.beginPath(); ctx.arc(x, h * 0.88, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = i % 5 === 0 ? 'rgba(255,179,94,0.7)' : 'rgba(111,233,255,0.55)';
+      ctx.fill();
+    }
+  }
+
+  // Edita este arreglo para agregar tus propias imágenes (ver guía arriba).
+  const SCENES = [
+    { key: 'nebula', label: 'Nebulosa', src: '', loop: true, draw: drawNebula },
+    { key: 'mars', label: 'Marte', src: '', loop: true, draw: drawMars },
+    { key: 'station', label: 'Estación', src: '', loop: true, draw: drawStation }
+  ];
+
+  const meta = {};
+  let activeKey = SCENES[0].key;
+
+  SCENES.forEach(scene => {
+    const c = makeCanvas();
+    scene.draw(c.getContext('2d'), c.width, c.height);
+    meta[scene.key] = { url: c.toDataURL('image/png'), aspect: c.width / c.height, loop: scene.loop !== false };
+
+    if (scene.src) {
+      const img = new Image();
+      img.onload = () => {
+        meta[scene.key] = { url: scene.src, aspect: img.naturalWidth / img.naturalHeight, loop: !!scene.loop };
+        if (activeKey === scene.key) setScene(scene.key, true);
+      };
+      img.onerror = () => {
+        console.warn('[Visor 360] No se pudo cargar "' + scene.src + '" para la escena "' + scene.key + '". Se muestra la escena de ejemplo mientras revisas la ruta.');
+      };
+      img.src = scene.src;
+    }
+  });
+
+  SCENES.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'porthole-tab' + (i === 0 ? ' active' : '');
+    btn.textContent = s.label;
+    btn.dataset.scene = s.key;
+    btn.addEventListener('click', () => {
+      tabsWrap.querySelectorAll('.porthole-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      setScene(s.key);
+    });
+    tabsWrap.appendChild(btn);
+  });
+
+  let posX = 0, posY = 0, zoom = 1.55, dragging = false, lastX = 0, lastY = 0;
+  let idleTimer = null, autoTimer = null;
+
+  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+  function clampAxis(pos, content, container) {
+    if (content <= container) return (container - content) / 2;
+    return clamp(pos, container - content, 0);
+  }
+  function imgHeight() { return screen.clientHeight * zoom; }
+
+  function render() {
+    const m = meta[activeKey];
+    if (!m) return;
+    const h = imgHeight();
+    const w = h * m.aspect;
+    if (!m.loop) posX = clampAxis(posX, w, screen.clientWidth);
+    posY = clampAxis(posY, h, screen.clientHeight);
+    screen.style.backgroundRepeat = m.loop ? 'repeat-x' : 'no-repeat';
+    screen.style.backgroundSize = 'auto ' + h + 'px';
+    screen.style.backgroundPosition = posX + 'px ' + posY + 'px';
+  }
+
+  function setScene(key, keepPosition) {
+    activeKey = key;
+    const m = meta[key];
+    screen.style.backgroundImage = 'url(' + m.url + ')';
+    if (!keepPosition) { posX = 0; posY = -( (imgHeight() - screen.clientHeight) / 2 ); }
+    render();
+  }
+
+  function scheduleAutoRotate() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      clearInterval(autoTimer);
+      autoTimer = setInterval(() => {
+        if (!dragging && meta[activeKey] && meta[activeKey].loop) { posX -= 0.4; render(); }
+      }, 30);
+    }, 1400);
+  }
+  function stopAutoRotate() { clearTimeout(idleTimer); clearInterval(autoTimer); }
+
+  screen.addEventListener('pointerdown', (e) => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    screen.classList.add('dragging');
+    stopAutoRotate();
+    try { screen.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    posX += dx; posY += dy;
+    render();
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (dragging) { dragging = false; screen.classList.remove('dragging'); scheduleAutoRotate(); }
+  });
+
+  screen.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoom = clamp(zoom + (e.deltaY > 0 ? -0.08 : 0.08), 1.1, 2.8);
+    render();
+  }, { passive: false });
+
+  window.addEventListener('resize', render);
+
+  setScene(SCENES[0].key);
+  scheduleAutoRotate();
+})();
+</script>
+</body>
+</html>
