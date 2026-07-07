@@ -202,6 +202,12 @@ const Dictionary = {
         // Infinitivos regulares e irregulares
         "amar","temer","partir","hablar","comer","vivir",
         "correr","saltar","nadar","bailar","cantar","reír","llorar",
+        "ladra","ladran","corre","corren","duerme","duermen",
+        "come","comen","juega","juegan","mira","miran",
+        "habla","hablan","estudia","estudian","trabaja","trabajan",
+        "lee","leen","escribe","escriben","baila","bailan",
+        "vive","viven","ama","aman","camina","caminan",
+        "anda","andan","sueña","sueñan",
         "jugar","pensar","sentir","dormir","despertar","soñar","recordar",
         "olvidar","conocer","saber","poder","querer","hacer","decir",
         "venir","salir","poner","traer","llevar","dejar","tomar",

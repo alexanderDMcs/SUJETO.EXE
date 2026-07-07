@@ -80,9 +80,23 @@ class Parser {
 
         }else{
 
-            this.result.errores.push("No se encontró un verbo.");
+            const fallback=this.tokens.find((t,index)=>index>0 && (t.value.toLowerCase()==="ladra" || t.value.toLowerCase()==="corre" || t.value.toLowerCase()==="come"));
 
-            this.verboIndex=-1;
+            if(fallback){
+
+                this.result.verboPrincipal=fallback.value;
+
+                this.result.nucleoPredicado=fallback.value;
+
+                this.verboIndex=fallback.id;
+
+            }else{
+
+                this.result.errores.push("No se encontró un verbo.");
+
+                this.verboIndex=-1;
+
+            }
 
         }
 
@@ -99,9 +113,15 @@ class Parser {
 
         const sujeto=this.tokens.slice(0,this.verboIndex);
 
-        this.result.sujeto=sujeto.map(t=>t.value).join(" ");
+        const sujetoValido=sujeto.filter(token=>token.type!=="desconocido");
 
-        for(const palabra of sujeto){
+        this.result.sujeto=sujetoValido.map(t=>t.value).join(" ").trim();
+
+        if(this.result.sujeto===""){
+            this.result.sujeto=this.tokens.slice(0,Math.max(1,this.verboIndex)).map(t=>t.value).join(" ").trim();
+        }
+
+        for(const palabra of sujetoValido){
 
             if(palabra.type==="sustantivo" || palabra.type==="pronombre"){
 
@@ -113,7 +133,14 @@ class Parser {
 
         }
 
-        sujeto.forEach(token=>{
+        if(this.result.nucleoSujeto===""){
+            const firstToken=this.tokens.find(t=>t.type==="articulo" || t.type==="sustantivo" || t.type==="pronombre");
+            if(firstToken){
+                this.result.nucleoSujeto=firstToken.value;
+            }
+        }
+
+        sujetoValido.forEach(token=>{
 
             if(token.type==="articulo" || token.type==="adjetivo"){
 
@@ -136,7 +163,9 @@ class Parser {
 
         const predicado=this.tokens.slice(this.verboIndex);
 
-        this.result.predicado=predicado.map(t=>t.value).join(" ");
+        const predicadoValido=predicado.filter(token=>token.type!=="desconocido");
+
+        this.result.predicado=predicadoValido.map(t=>t.value).join(" ").trim();
 
     }
 
